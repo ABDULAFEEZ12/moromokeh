@@ -1,5 +1,6 @@
 import logging
 
+from flask import current_app, request
 from flask_wtf import CSRFProtect
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -7,7 +8,21 @@ from flask_limiter.util import get_remote_address
 logger = logging.getLogger("moromokeh")
 
 csrf = CSRFProtect()
-limiter = Limiter(key_func=get_remote_address, default_limits=[])
+
+
+def client_ip():
+    """Rate-limit key: the visitor's IP, not the hosting proxy's.
+
+    Behind Railway the socket address is the proxy, so without this every
+    customer would share one rate limit. X-Real-IP is the header Railway
+    documents for the client address.
+    """
+    if current_app.config["BEHIND_RAILWAY_PROXY"]:
+        return request.headers.get("X-Real-IP") or get_remote_address()
+    return get_remote_address()
+
+
+limiter = Limiter(key_func=client_ip, default_limits=[])
 
 _db = None
 

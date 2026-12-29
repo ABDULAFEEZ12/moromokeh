@@ -7,3 +7,4 @@ static/uploads/products/
 *.log
 .pytest_cache/
 .DS_Store
+node_modules/

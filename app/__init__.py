@@ -2,6 +2,7 @@ import logging
 import os
 
 from flask import Flask, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.config import Config
 from app.extensions import csrf, limiter, init_db, get_db
@@ -16,6 +17,11 @@ def create_app(config_class=Config):
         template_folder="templates",
     )
     app.config.from_object(config_class)
+
+    if app.config["BEHIND_RAILWAY_PROXY"]:
+        # Railway terminates HTTPS and forwards plain HTTP. Without this, the
+        # payment callback URL sent to SquadCo would be http://.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1, x_host=0)
 
     if app.config["FLASK_ENV"] == "production" and app.config["SECRET_KEY"] == "dev-only-insecure-key":
         raise RuntimeError(

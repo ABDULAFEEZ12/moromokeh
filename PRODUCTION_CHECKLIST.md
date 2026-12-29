@@ -7,34 +7,23 @@ not a spec.
 
 ---
 
-## 1. Render persistent disk — verified by code inspection
+## 1. Railway uploads volume
 
-**Status: correct, no mismatch found.** `render.yaml`'s disk is mounted at
-`/opt/render/project/src/static/uploads`. `UPLOAD_FOLDER` in
-[app/config.py](app/config.py) is computed at runtime as
-`<repo root>/static/uploads`, and Render's documented repo root for native
-Python services is exactly `/opt/render/project/src` — the two paths match
-exactly, not approximately. Every write (`app/services/images.py`) and every
-read (Flask's static file handler, `static_url_path="/static"`) goes through
-that same `UPLOAD_FOLDER`/`/static/uploads/...` path pair, so uploaded images
-survive restarts and redeploys and their URLs keep resolving.
+`.railway/railway.ts` mounts a volume at `/app/static/uploads`. Railway puts
+the app in `/app`, so that is the same folder as `UPLOAD_FOLDER` in
+[app/config.py](app/config.py), and uploaded images should survive deploys.
 
-**Real limitation (inherent to Render disks, not fixable in code):**
-- A disk-attached service is capped at **one instance** — no horizontal
-  autoscaling. `render.yaml` already uses `--workers 3` (multiple *processes
-  on one instance*, not multiple instances), which is fine and unaffected.
-- Deploys with a disk attached are **not zero-downtime** — there's a brief
-  restart window on every deploy.
-- If Moromokeh later needs to scale beyond one Render instance, the fix is
-  to move `app/services/images.py`'s writes to an object store (S3-compatible
-  — Render, Cloudflare R2, Backblaze B2 all work) instead of local disk. That
-  file is the only place that would need to change.
+**Limits of Railway volumes:**
+- A service with a volume runs as **one instance**. Gunicorn's `--workers 3`
+  is several processes on that instance, which is fine.
+- Deploys have a short downtime.
+- To scale past one instance, move the writes in `app/services/images.py` to
+  an object store (S3-compatible). That is the only file that would change.
 
-**Not verified by me (no live Render deployment exists yet):** that Render
-actually mounts the disk before first boot on a brand-new service. This is
-standard behavior per Render's own docs, but confirm on first deploy by
-checking `/healthz` and uploading one test product image, then triggering a
-manual redeploy and confirming that image still loads.
+**Not verified yet (no live Railway deployment):**
+- [ ] `/healthz` returns 200 on the Railway domain.
+- [ ] Upload a test product image, redeploy, and confirm it still loads.
+- [ ] Start a checkout and confirm the return URL sent to SquadCo is `https://`.
 
 ---
 
@@ -51,16 +40,15 @@ behind on the cluster. Kept as a checklist below for re-verification after
 any future schema change.
 
 Nothing here should be pasted into this repo or chat — set `MONGO_URI` as an
-environment variable only (locally in `.env`, on Render in the dashboard).
+environment variable only (locally in `.env`, on Railway in the service variables).
 
 - [ ] **Cluster + user exist.** Atlas → Database → your cluster → "Connect" →
   copy the `mongodb+srv://...` string. Create a database user with a strong,
   generated password (Atlas → Database Access), scoped to
   `readWrite` on the `moromokeh` database only (not `Atlas admin`).
-- [ ] **Network access allows Render.** Atlas → Network Access → allow
-  `0.0.0.0/0` (Render's IPs aren't static on standard plans) or set up
-  [Render's static outbound IPs](https://render.com/docs/static-outbound-ip-addresses)
-  and allowlist those specifically if you want tighter access control.
+- [ ] **Network access allows Railway.** Atlas → Network Access → allow
+  `0.0.0.0/0`, or turn on Railway's static outbound IPs (Pro plan) and
+  allowlist only those for tighter access control.
 - [ ] **Connection works.**
   ```bash
   MONGO_URI="<your real srv string>" MONGO_DB_NAME=moromokeh SECRET_KEY=temp FLASK_ENV=development \
@@ -105,7 +93,7 @@ that gets committed or pasted into chat.
 **One-time dashboard setup:** Squad dashboard → Profile → API & Webhook →
 set **Webhook URL** to `https://<your-domain-or-a-tunnel>/webhooks/squadco`.
 (For local testing before you have a domain, use a tool like `ngrok` or
-Render's own URL once deployed — SquadCo needs to be able to reach it.)
+Railway's own URL once deployed — SquadCo needs to be able to reach it.)
 
 ### 3a. Full happy path (real sandbox transaction — not a real charge)
 

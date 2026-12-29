@@ -7,13 +7,22 @@ def _bool(value, default=False):
     return value.strip().lower() in ("1", "true", "yes", "on")
 
 
+def _default_site_url():
+    """Fall back to the domain Railway assigns when SITE_URL isn't set."""
+    domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "")
+    return f"https://{domain}" if domain else "http://localhost:5000"
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-insecure-key")
     FLASK_ENV = os.environ.get("FLASK_ENV", "production")
     DEBUG = FLASK_ENV == "development"
     TESTING = False
 
-    SITE_URL = os.environ.get("SITE_URL", "http://localhost:5000")
+    SITE_URL = os.environ.get("SITE_URL") or _default_site_url()
+    # Railway sets RAILWAY_ENVIRONMENT_NAME on every deployment. Its proxy headers
+    # are only trusted there - anywhere else a visitor could forge them.
+    BEHIND_RAILWAY_PROXY = bool(os.environ.get("RAILWAY_ENVIRONMENT_NAME"))
     STORE_NAME = "Moromokeh Essential Store"
     STORE_PHONE = "09113044150"
     STORE_TIKTOK = "Moromokeh Essential Store"

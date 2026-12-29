@@ -123,11 +123,11 @@ the raw upload) into three WebP sizes — thumb/medium/large — under
 `static/uploads/products/<id>/`. This strips EXIF data and rejects anything
 that isn't actually a decodable image, regardless of its extension.
 
-**On Render**, `static/uploads` needs a persistent disk or uploaded images
-will disappear on every deploy — `render.yaml` already declares one mounted
-at that path. If you deploy elsewhere without persistent disk support,
-point uploads at an object store instead; nothing else in the codebase
-assumes local disk beyond `app/services/images.py`.
+**On Railway**, `static/uploads` needs a volume or uploaded images will
+disappear on every deploy. `.railway/railway.ts` declares one mounted at
+`/app/static/uploads`. If you deploy elsewhere without persistent disk
+support, point uploads at an object store instead; nothing else in the
+codebase assumes local disk beyond `app/services/images.py`.
 
 ## Admin access
 
@@ -136,18 +136,30 @@ There is deliberately no web route that creates an admin account — run
 An admin (once logged in) can create further admin accounts from
 `/admin/staff`.
 
-## Deployment (Render or similar)
+## Deployment (Railway)
 
-```
-gunicorn run:app --workers 3 --threads 2 --timeout 30
+The hosting setup is code, in `.railway/railway.ts`: start command, health
+check, uploads volume, region, and the list of variables. Secret values are
+set in Railway, never in that file.
+
+```bash
+railway whoami                       # must be the Moromokeh account
+cd .railway && npm install && cd ..  # once
+railway link                         # pick the Moromokeh project
+railway config plan                  # preview only
+railway config apply
 ```
 
-- `render.yaml` is ready to use as-is (`render blueprint deploy` or connect
-  the repo in the Render dashboard).
-- `GET /healthz` pings the database and returns 200/503 — wire it up as the
-  platform's health check (already set in `render.yaml`).
-- Set every env var from `.env.example` in the platform's dashboard; nothing
-  is hardcoded, nothing is committed.
+- Set the secret variables in Railway (service > Variables): `SECRET_KEY`,
+  `MONGO_URI`, `SQUADCO_SECRET_KEY`, `SQUADCO_ENV`, and `SITE_URL` once there
+  is a custom domain. Without `SITE_URL` the app uses its Railway domain.
+- Any new variable must also be listed in `.railway/railway.ts`, or
+  `railway config apply` will plan to remove it.
+- Generate the public domain in the service's Networking settings.
+- `GET /healthz` pings the database and returns 200/503; Railway uses it as
+  the health check.
+- Railway blocks SMTP below its Pro plan, so order notification emails
+  (`MAIL_*`) won't send on cheaper plans. Orders themselves are unaffected.
 
 ## Known scaling caveat
 
