@@ -59,6 +59,10 @@ class SquadcoService:
             "initiate_type": "inline",
             "transaction_ref": reference,
             "callback_url": callback_url,
+            # SquadCo computes its own transaction fee and adds it on top of
+            # `amount` for the customer to pay, rather than deducting it from
+            # what gets settled to us - the store keeps the full order total.
+            "pass_charge": True,
         }
         if customer_name:
             payload["customer_name"] = customer_name

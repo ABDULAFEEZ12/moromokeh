@@ -65,6 +65,7 @@ def test_initialize_transaction_success(mock_post):
     assert called_kwargs["json"]["transaction_ref"] == "ref1"
     assert called_kwargs["json"]["initiate_type"] == "inline"
     assert called_kwargs["json"]["currency"] == "NGN"
+    assert called_kwargs["json"]["pass_charge"] is True  # customer pays the SquadCo fee, not the store
 
 
 @patch("app.services.payments.requests.post")
