@@ -12,6 +12,8 @@ export default defineRailway(() => {
     source: github("ABDULAFEEZ12/moromokeh", { branch: "main" }),
     // Gunicorn binds to 0.0.0.0:$PORT by itself when PORT is set.
     start: "gunicorn run:app --workers 3 --threads 2 --timeout 30",
+    // moromokeh.com itself forwards here from Namecheap.
+    domains: ["www.moromokeh.com"],
     healthcheck: "/healthz",
     healthcheckTimeout: 120,
     // One instance only: Railway volumes can't be shared between replicas.
