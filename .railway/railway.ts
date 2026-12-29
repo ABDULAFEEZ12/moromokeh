@@ -5,7 +5,8 @@ import { defineRailway, github, preserve, project, service, volume } from "railw
 
 export default defineRailway(() => {
   // Product photos. Without this, every deploy would delete them.
-  const uploads = volume("uploads", { region: "europe-west4", sizeMB: 1024 });
+  // 500 MB is the most the free/trial plan allows; raise sizeMB after upgrading.
+  const uploads = volume("uploads", { region: "ams", sizeMB: 500 });
 
   const web = service("web", {
     source: github("ABDULAFEEZ12/moromokeh", { branch: "main" }),
@@ -14,8 +15,8 @@ export default defineRailway(() => {
     healthcheck: "/healthz",
     healthcheckTimeout: 120,
     // One instance only: Railway volumes can't be shared between replicas.
-    // Europe is close to the MongoDB Atlas cluster (Paris).
-    replicas: { "europe-west4": 1 },
+    // Amsterdam ("ams") is close to the MongoDB Atlas cluster (Paris).
+    replicas: { ams: 1 },
     volumeMounts: { "/app/static/uploads": uploads },
     env: {
       FLASK_ENV: "production",
